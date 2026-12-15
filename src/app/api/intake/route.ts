@@ -8,8 +8,8 @@ import { runMentalStateIntake } from "@/lib/healing/mental-state-intake";
 const BodySchema = z.object({
   sessionId: z.string().min(1),
   freeText: z.string().optional(),
-  ratings: z.record(z.number().min(0).max(10)).optional(),
-  checkboxes: z.record(z.boolean()).optional(),
+  ratings: z.record(z.string(), z.number().min(0).max(10)).optional(),
+  checkboxes: z.record(z.string(), z.boolean()).optional(),
 });
 
 // POST /api/intake -> structured mental-state snapshot. Gated by the latest

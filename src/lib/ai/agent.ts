@@ -4,7 +4,6 @@
 // one or more agents (AGENT_ORCHESTRATOR=langgraph) without changing call sites.
 
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
 import { getProvider, MOCK_SENTINEL, type CompleteParams } from "./provider";
 import { hardenDeep } from "./sanitize";
 
@@ -54,11 +53,26 @@ export function defineAgent<IS extends z.ZodTypeAny, OS extends z.ZodTypeAny>(sp
   buildUserPrompt: (input: z.output<IS>) => string;
   temperature?: number;
 }): Agent<z.input<IS>, z.output<OS>> {
-  const responseSchema = zodToJsonSchema(spec.outputSchema, {
-    name: `${spec.name}Output`,
-    nameStrategy: "title",
-    $refStrategy: "none",
-    target: "openAi",
+  const schemaName = `${spec.name}Output`;
+  const { $schema: _dialect, ...responseSchema } = z.toJSONSchema(spec.outputSchema, {
+    target: "draft-7",
+    io: "input",
+    override: ({ jsonSchema }) => {
+      delete jsonSchema.default;
+      if (jsonSchema.type !== "object" || !jsonSchema.properties) return;
+
+      // Strict provider schemas require every property. Represent optional
+      // values as nullable while keeping the runtime parser as the authority.
+      const required = new Set(jsonSchema.required);
+      for (const [name, property] of Object.entries(jsonSchema.properties)) {
+        if (!required.has(name) && property !== true) {
+          const valueSchema = property === false ? { not: {} } : property;
+          jsonSchema.properties[name] = { anyOf: [valueSchema, { type: "null" }] };
+        }
+      }
+      jsonSchema.required = Object.keys(jsonSchema.properties);
+      jsonSchema.additionalProperties = false;
+    },
   });
 
   return {
@@ -72,7 +86,7 @@ export function defineAgent<IS extends z.ZodTypeAny, OS extends z.ZodTypeAny>(sp
         system: spec.system + "\n\nReturn ONLY a JSON object matching the agreed schema.",
         user: spec.buildUserPrompt(input),
         json: true,
-        responseSchema: { name: `${spec.name}Output`, schema: responseSchema },
+        responseSchema: { name: schemaName, schema: { ...responseSchema, title: schemaName } },
         temperature: spec.temperature ?? 0.4,
       };
       const raw = await provider.complete(params);

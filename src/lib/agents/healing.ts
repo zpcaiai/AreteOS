@@ -77,8 +77,8 @@ From free text + ratings + checkboxes (and a safety result), summarize: a short 
 Use the user's own words where possible. Do not over-pathologize or claim more than the input supports. Return structured JSON only.`,
   inputSchema: z.object({
     freeText: z.string().default(""),
-    ratings: z.record(z.number()).default({}),
-    checkboxes: z.record(z.boolean()).default({}),
+    ratings: z.record(z.string(), z.number()).default({}),
+    checkboxes: z.record(z.string(), z.boolean()).default({}),
     riskLevel: z.enum(RISK_LEVELS).default("green"),
     detectedLoopHints: z.array(z.string()).default([]),
   }),

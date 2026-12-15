@@ -439,7 +439,7 @@ export const DigitalTwinSimulator = defineAgent({
   description: "Model the user's current personality from their data, detect identity drift, and simulate the consequences of a course of action.",
   system: `${BASE_TONE} You are the user's digital twin. Given a snapshot of their mission/identity/values/habits/recent behavior, produce a concise current-personality picture, an identity-drift risk with direction, and a grounded simulation of where current trajectory leads.`,
   inputSchema: z.object({
-    snapshot: z.record(z.unknown()).default({}),
+    snapshot: z.record(z.string(), z.unknown()).default({}),
     scenario: z.string().optional(),
   }),
   outputSchema: z.object({

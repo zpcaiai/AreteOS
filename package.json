@@ -46,14 +46,13 @@
     "@sentry/nextjs": "10.75.2",
     "@tanstack/react-query": "^5.101.0",
     "ai": "^6.0.228",
-    "next": "^15.5.28",
+    "next": "^15.5.29",
     "pino": "^10.3.1",
     "postprocessing": "^6.36.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.171.0",
-    "zod": "^3.24.1",
-    "zod-to-json-schema": "^3.25.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^15.1.4",
@@ -72,8 +71,12 @@
   },
   "overrides": {
     "postcss": "^8.5.31",
+    "@sentry/bundler-plugin-core": {
+      "glob": "14.0.9"
+    },
     "@prisma/config": {
-      "deepmerge-ts": "8.0.0"
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
     }
   }
 }

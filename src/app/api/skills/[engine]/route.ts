@@ -7,7 +7,7 @@ import { SKILL_BY_SLUG, featureKey } from "@/lib/skills-catalog";
 
 const Body = z.object({
   context: z.string().max(4000).optional(),
-  factors: z.record(z.number().min(0).max(1)).optional(),
+  factors: z.record(z.string(), z.number().min(0).max(1)).optional(),
 });
 
 // POST /api/skills/:engine -> assess one Skills-Library engine (membership-gated).
