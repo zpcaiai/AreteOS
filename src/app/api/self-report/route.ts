@@ -16,7 +16,10 @@ export async function POST(req: Request) {
   return route(async () => {
     const userId = await getUserId(req);
     const body = await parseBody(req, z.object({
-      ratings: z.record(z.enum(OUTCOME_KEYS as [string, ...string[]]), z.number().min(SELF_REPORT_MIN).max(SELF_REPORT_MAX)),
+      ratings: z.record(
+        z.string().refine((key) => OUTCOME_KEYS.includes(key), "Unknown outcome dimension"),
+        z.number().min(SELF_REPORT_MIN).max(SELF_REPORT_MAX),
+      ),
       note: z.string().max(2000).optional(),
     }));
     const result = await saveCheckin(userId, body.ratings, body.note);
