@@ -10,7 +10,7 @@ import { SKILLS, featureKey, type SkillEngine } from "../skills-catalog";
 
 export const skillCoachInput = z.object({
   context: z.string().default(""),
-  factors: z.record(z.number()).default({}),
+  factors: z.record(z.string(), z.number()).default({}),
 });
 
 export const skillCoachOutput = z.object({

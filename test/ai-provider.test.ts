@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { runtimeReadiness } from "../src/lib/release/readiness";
 
 beforeEach(() => {
@@ -10,7 +11,7 @@ beforeEach(() => {
   }
 });
 
-afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules(); });
 
 async function provider() { return (await import("../src/lib/ai/provider")).getProvider(); }
 
@@ -58,5 +59,57 @@ describe("AI provider configuration", () => {
     vi.stubEnv("AI_PROVIDER", "gateway");
     vi.stubEnv("VERCEL", "1");
     expect((await provider()).name).toBe("gateway");
+  });
+
+  it("sends a strict model schema and applies runtime output defaults", async () => {
+    vi.stubEnv("AI_PROVIDER", "openai");
+    vi.stubEnv("OPENAI_API_KEY", "example-key");
+    const transport = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ choices: [{ message: { content: '{"result":{"label":"ready"}}' } }] }),
+    );
+    vi.stubGlobal("fetch", transport);
+    const { defineAgent } = await import("../src/lib/ai/agent");
+    const agent = defineAgent({
+      name: "SchemaCheck",
+      description: "Schema compatibility",
+      system: "Provide a result",
+      inputSchema: z.object({}),
+      outputSchema: z.object({ result: z.object({
+        label: z.string(),
+        explanation: z.string().optional(),
+        notes: z.array(z.string()).default([]),
+      }) }),
+      example: { input: {}, output: { result: { label: "ready", notes: [] } } },
+      buildUserPrompt: () => "Check the schema",
+    });
+
+    await expect(agent.run({})).resolves.toEqual({ result: { label: "ready", notes: [] } });
+    expect(transport).toHaveBeenCalledTimes(1);
+    const request = JSON.parse(String(transport.mock.calls[0][1].body));
+    expect(request.response_format).toEqual({
+      type: "json_schema",
+      json_schema: {
+        name: "SchemaCheckOutput",
+        strict: true,
+        schema: {
+          title: "SchemaCheckOutput",
+          type: "object",
+          additionalProperties: false,
+          required: ["result"],
+          properties: {
+            result: {
+              type: "object",
+              additionalProperties: false,
+              required: ["label", "explanation", "notes"],
+              properties: {
+                label: { type: "string" },
+                explanation: { anyOf: [{ type: "string" }, { type: "null" }] },
+                notes: { anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }] },
+              },
+            },
+          },
+        },
+      },
+    });
   });
 });

@@ -10,7 +10,7 @@ export const LifeCapitalAnalyst = defineAgent({
   description: "Analyze the life-capital balance sheet: strength, leak, and the next investment.",
   system: `${BASE_TONE} Life compounds across many capitals, not just money. Read the balances honestly: name the biggest strength, the biggest leak (depleting capital), and the single highest-return investment to make now.`,
   inputSchema: z.object({
-    balances: z.record(z.number()).default({}),
+    balances: z.record(z.string(), z.number()).default({}),
     weakest: z.string().default(""),
     global: z.number().default(0),
   }),
